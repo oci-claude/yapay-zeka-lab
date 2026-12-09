@@ -349,7 +349,7 @@ pad.addEventListener('pointerdown', e => {
   cur = [pos(e)]; strokes.push(cur); $('#ph').hidden = true; redraw();
 });
 pad.addEventListener('pointermove', e => {
-  if (!cur) return;
+  if (!cur || locked) return;
   const p = pos(e), l = cur[cur.length-1];
   if (Math.hypot(p[0]-l[0], p[1]-l[1]) < 2) return;
   cur.push(p);
@@ -513,7 +513,7 @@ function tick(){
 }
 function stopTask(){ clearTimeout(winTimer); hitNow = false; clearInterval(timerId); timerId = null; task = null; $('#task').hidden = true; $('#ref').hidden = true; }
 function win(){
-  clearTimeout(winTimer); clearInterval(timerId); locked = true; $('#lock').hidden = false;
+  clearTimeout(winTimer); clearInterval(timerId); locked = true; cur = null; $('#lock').hidden = false;
   $('#guess').classList.add('win');
   $('#gemo').textContent = emo(task);
   $('#gsay').innerHTML = '<small>Buldum! Bu bir…</small>' + esc(cap(tr(task))) + '!';
@@ -524,7 +524,7 @@ function win(){
   $('#status').textContent = 'Harika! Sıradaki arkadaş için “Yeni görev”e basın.';
 }
 function timeUp(){
-  clearInterval(timerId); locked = true; $('#lock').hidden = false;
+  clearInterval(timerId); locked = true; cur = null; $('#lock').hidden = false;
   $('#timer').textContent = '0';
   sadTrombone();
   $('#gemo').textContent = '😅';

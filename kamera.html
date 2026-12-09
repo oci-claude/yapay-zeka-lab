@@ -636,7 +636,7 @@ function classify(f){
 /* ---------- nesne öğretme: her dokunuş 1 fotoğraf, 5 fotoğrafta hazır ---------- */
 let badgeT;
 function teach(i){
-  if (busy || !objects[i]) return;
+  if (busy || learning || !objects[i]) return;
   if (!model || !camReady()) return toast('Kamera henüz hazır değil.');
   const o = objects[i];
   if (o.samples.length >= SHOTS) o.samples = [];          // "Yeniden çek": baştan başla
