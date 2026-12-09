@@ -85,6 +85,9 @@ main{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(330px,1fr);gap:18
 .ref{background:var(--panel);border-radius:24px;padding:12px 16px 14px;border:3px solid var(--warn);box-shadow:0 0 0 5px rgba(245,158,11,.18);text-align:center;flex:none}
 .ref .rlabel{font-family:var(--display);font-weight:800;font-size:20px;color:var(--muted);letter-spacing:.02em}
 .ref .remo{font-size:clamp(110px,12vw,180px);line-height:1.12;user-select:none}
+.ref .remo svg,.task .temo svg{display:block;height:auto;fill:none;stroke:var(--ink);stroke-width:4.5;stroke-linecap:round;stroke-linejoin:round}
+.ref .remo svg{width:clamp(130px,14vw,210px);margin:6px auto}
+.task .temo svg{display:none}
 .ref .rname{font-family:var(--display);font-weight:800;font-size:clamp(26px,2.8vw,38px);line-height:1}
 .side:has(#ref:not([hidden])) .eye{display:none}
 .eye{background:var(--panel);border-radius:24px;padding:10px 16px;border:3px solid var(--line);display:flex;gap:16px;align-items:center}
@@ -137,7 +140,9 @@ footer{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
   .main-guess{min-height:0}
   .gemo{font-size:48px}
   .ref{display:none}
-  .task .temo{font-size:clamp(64px,13vw,96px);background:#fff;border-radius:16px;padding:6px 10px}
+  .task .temo{background:#fff;border-radius:16px;padding:4px}
+  .task .temo .te{display:none}
+  .task .temo svg{display:block;width:clamp(76px,15vw,110px)}
   .big{font-size:22px;padding:12px 18px}
   .ghost{padding:10px 12px;font-size:16px}
   .seg button{padding:8px 10px}
@@ -249,6 +254,7 @@ footer{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 <script src="lib/tf.min.js"></script>
 <script src="lib/doodle-data.js"></script>
 <script src="lib/doodle-tr.js"></script>
+<script src="lib/doodle-svg.js"></script>
 <script>
 (() => {
 'use strict';
@@ -259,6 +265,8 @@ const store = { get(k){ try{ return JSON.parse(localStorage.getItem('yzciz:'+k))
 const NAMES = DOODLE_DATA.classNames;
 const tr = k => DOODLE_TR[k] || k.replace(/_/g,' ');
 const emo = k => DOODLE_EMOJI[k] || '🤖';
+/* Görevde bakılıp kopyalanacak çizgi çizim; yoksa emoji */
+const pic = k => DOODLE_SVG[k] ? `<svg viewBox="0 0 100 100" aria-hidden="true">${DOODLE_SVG[k]}</svg>` : emo(k);
 const PREP = window.__PREP || { pad: 0.08, lw: 16 };
 
 /* Türkçe soru eki: kedi mi, güneş mi, top mu, gözlük mü */
@@ -456,7 +464,9 @@ function resetGuess(){
 
 /* ---------- görev modu ---------- */
 let mode = 'task', task = null, timerId = null, left = 0, locked = false, recent = [];
-let trophies = store.get('trophies') || [];
+/* Bildiği resimler saklanmaz: her açılışta ve yenilemede boş başlar. Eski sürümün bıraktığını sil. */
+try{ localStorage.removeItem('yzciz:trophies'); }catch(e){}
+let trophies = [];
 function renderTrophies(){ $('#trophies').textContent = trophies.map(emo).join(' ') || '—'; }
 renderTrophies();
 
@@ -478,8 +488,8 @@ function newTask(){
   task = pool[Math.floor(Math.random()*pool.length)];
   recent.push(task); if (recent.length > 15) recent.shift();
   clearPad(); locked = false; $('#lock').hidden = true;
-  $('#task').hidden = false; $('#temo').textContent = emo(task);
-  $('#ref').hidden = false; $('#remo').textContent = emo(task); $('#rname').textContent = cap(tr(task));
+  $('#task').hidden = false; $('#temo').innerHTML = `<span class="te">${emo(task)}</span>${pic(task)}`;
+  $('#ref').hidden = false; $('#remo').innerHTML = pic(task); $('#rname').textContent = cap(tr(task));
   $('#tword').textContent = `Bir ${tr(task)} çiz!`;
   $('#newTask').classList.remove('pulse');
   resetGuess();
@@ -503,7 +513,7 @@ function win(){
   $('#gsay').innerHTML = '<small>Buldum! Bu bir…</small>' + esc(cap(tr(task))) + '!';
   $('#tword').textContent = `Bravo! ${cap(tr(task))} çizdin!`;
   fanfare(); confetti(emo(task)); speak(`Buldum! Bu bir ${tr(task)}!`, true);
-  trophies.push(task); store.set('trophies', trophies); renderTrophies();
+  trophies.push(task); renderTrophies();
   $('#newTask').classList.add('pulse');
   $('#status').textContent = 'Harika! Sıradaki arkadaş için “Yeni görev”e basın.';
 }
