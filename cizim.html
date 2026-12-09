@@ -344,6 +344,7 @@ function drawStroke(s){
 const pos = e => { const r = pad.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
 pad.addEventListener('pointerdown', e => {
   if (locked) return;
+  clearTimeout(winTimer);   // çocuk çizmeye devam ediyor: kutlamayı beklet
   try{ pad.setPointerCapture(e.pointerId); }catch(_){}
   cur = [pos(e)]; strokes.push(cur); $('#ph').hidden = true; redraw();
 });
@@ -364,8 +365,10 @@ new ResizeObserver(resize).observe(pad);
 
 $('#undoBtn').addEventListener('click', undo);
 $('#clearBtn').addEventListener('click', () => clearPad(true));
-function undo(){ if (locked || !strokes.length) return; strokes.pop(); redraw(); if (strokes.length) predict(false); else resetGuess(); }
-function clearPad(say){ if (locked && say) return; strokes = []; cur = null; redraw(); resetGuess(); lastSaid = null; }
+function undo(){ if (locked || !strokes.length) return; clearTimeout(winTimer); hitNow = false; strokes.pop(); redraw(); if (strokes.length) predict(true); else resetGuess(); }
+let winTimer = null, hitNow = false;
+const WIN_WAIT_MS = 3000;
+function clearPad(say){ if (locked && say) return; clearTimeout(winTimer); hitNow = false; strokes = []; cur = null; redraw(); resetGuess(); lastSaid = null; }
 
 /* ---------- model ---------- */
 let model = null;
@@ -439,7 +442,10 @@ function show(top, final){
   if (locked) return;
   if (mode === 'task' && task){
     const hit = top.slice(0,3).find(t => t.key === task);
-    if (hit && (hit === best ? hit.p > 0.2 : hit.p > 0.25)) return win();
+    hitNow = !!(hit && (hit === best ? hit.p > 0.2 : hit.p > 0.25));
+    /* Doğru bilse de çizimi kesme: çocuk kalemi bırakıp WIN_WAIT_MS boyunca çizmezse kutla */
+    clearTimeout(winTimer);
+    if (hitNow && final && !cur) winTimer = setTimeout(() => { if (hitNow && !cur && !locked && task) win(); }, WIN_WAIT_MS);
   }
   if (best.p >= 0.45){
     $('#gemo').textContent = emo(best.key);
@@ -502,12 +508,12 @@ function tick(){
   $('#timer').textContent = left;
   $('#timebar').style.width = (left / TASK_SECONDS * 100) + '%';
   if (left <= 5 && left > 0) beep(880, 0.05, 'square', 0.05);
-  if (left <= 0) return timeUp();
+  if (left <= 0) return hitNow ? win() : timeUp();
   left--;
 }
-function stopTask(){ clearInterval(timerId); timerId = null; task = null; $('#task').hidden = true; $('#ref').hidden = true; }
+function stopTask(){ clearTimeout(winTimer); hitNow = false; clearInterval(timerId); timerId = null; task = null; $('#task').hidden = true; $('#ref').hidden = true; }
 function win(){
-  clearInterval(timerId); locked = true; $('#lock').hidden = false;
+  clearTimeout(winTimer); clearInterval(timerId); locked = true; $('#lock').hidden = false;
   $('#guess').classList.add('win');
   $('#gemo').textContent = emo(task);
   $('#gsay').innerHTML = '<small>Buldum! Bu bir…</small>' + esc(cap(tr(task))) + '!';
