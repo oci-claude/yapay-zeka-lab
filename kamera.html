@@ -11,6 +11,9 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="YZ Lab">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
+<script>/* Netlify ücretsiz planı sağ alta "Powered by Netlify" rozeti koyar; alt çubuktaki düğmeler onun altında kalmasın */
+if (/\.netlify\.app$/.test(location.hostname)) document.documentElement.classList.add('nf');</script>
+<style>html.nf footer{padding-right:210px}</style>
 <title>Yapay Zeka Laboratuvarı</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Nunito:wght@600;800&display=swap">
@@ -311,10 +314,8 @@ const FEATURE_NODE = 'module_apply_default/MobilenetV2/Logits/AvgPool';
 
 const store = { get(k){ try{ return JSON.parse(localStorage.getItem('yzlab:'+k)); }catch(e){ return null; } },
                 set(k,v){ try{ localStorage.setItem('yzlab:'+k, JSON.stringify(v)); return true; }catch(e){ return false; } } };
-/* Nesneler sadece bu oturumda tutulur: uygulama her açılışta boş başlar, sayfa yenilenirse kaybolmaz. */
-const session = { get(k){ try{ return JSON.parse(sessionStorage.getItem('yzlab:'+k)); }catch(e){ return null; } },
-                  set(k,v){ try{ sessionStorage.setItem('yzlab:'+k, JSON.stringify(v)); return true; }catch(e){ return false; } } };
-try{ localStorage.removeItem('yzlab:objects'); localStorage.removeItem('yzlab:trained'); }catch(e){}
+/* Nesneler hiç saklanmaz: uygulama her açılışta ve sayfa her yenilendiğinde boş başlar. Eski sürümlerin bıraktıklarını sil. */
+for (const st of ['localStorage','sessionStorage']) try{ window[st].removeItem('yzlab:objects'); window[st].removeItem('yzlab:trained'); }catch(e){}
 const f32ToB64 = a => { const u = new Uint8Array(a.buffer, a.byteOffset, a.byteLength); let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode.apply(null, u.subarray(i, i+8192)); return btoa(s); };
 const b64ToF32 = b => { const s = atob(b), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return new Float32Array(u.buffer); };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -326,18 +327,15 @@ let soundOn = store.get('sound') !== false;
 /* ---------- kayıtlı durum ---------- */
 const savedStar = store.get('star') || {};
 const star = { name: savedStar.name || '', thumb: savedStar.thumb || null, desc: (savedStar.desc || []).map(b64ToF32) };
-let objects = (session.get('objects') || []).slice(0, MAX_OBJECTS).map(o => ({ name:o.name, emoji:o.emoji, samples:(o.samples||[]).map(b64ToF32) }));
-let trained = !!session.get('trained') && readyObjects().length >= 2 && objects.every(o => o.samples.length >= SHOTS);
+let objects = [];
+let trained = false;
 let dirty = false, busy = null, probs = [], lastTop = -1, stableSince = 0, lastSpoken = -1, lastSpeakAt = 0;
 
 function saveStar(){
   const ok = store.set('star', { name: star.name, thumb: star.thumb, desc: star.desc.map(f32ToB64) });
   if (!ok) toast('Cihaz hafızası dolu, fotoğraflar kaydedilemedi.');
 }
-function saveObjects(){
-  session.set('objects', objects.map(o => ({ name:o.name, emoji:o.emoji, samples:o.samples.map(f32ToB64) })));
-  session.set('trained', trained);
-}
+function saveObjects(){ /* nesneler bilerek saklanmıyor */ }
 function readyObjects(){ return objects.filter(o => o.samples.length >= SHOTS); }
 
 /* ---------- başlık ---------- */
@@ -849,7 +847,6 @@ document.addEventListener('keydown', e => {
 window.__yz = { star, objects, get starPresent(){ return starPresent; }, get trained(){ return trained; }, largestFace, addStarFace, renderStar, saveStar };
 
 renderStar(); renderObjects(); idleAnswer();
-if (trained) $('#status').textContent = 'Kaydedilen nesneler yüklendi. Bir şey gösterin!';
 init();
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
