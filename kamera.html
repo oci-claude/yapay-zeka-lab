@@ -258,7 +258,7 @@ footer{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
   <footer>
     <button class="learn" id="learnBtn">🧠 Öğren!</button>
     <div class="status" id="status">“+ Nesne ekle” ile kameraya göstereceğiniz şeyleri ekleyin.</div>
-    <button class="ghost" id="resetBtn">↺ Nesneleri sıfırla</button>
+    <button class="ghost" id="resetBtn">🗑 Nesneleri sil</button>
   </footer>
 </div>
 
@@ -369,11 +369,13 @@ function pickVoice(){
 }
 if ('speechSynthesis' in window){ pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
 function speak(text){
-  if (!soundOn || !('speechSynthesis' in window)) return;
+  if (!soundOn || !('speechSynthesis' in window)) return Promise.resolve();
   speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(text);
   u.lang = 'tr-TR'; if (trVoice) u.voice = trVoice; u.rate = 0.95; u.pitch = 1.25;
+  const done = new Promise(r => { u.onend = u.onerror = r; });
   speechSynthesis.speak(u);
+  return done;
 }
 const LINES = [n => `Bunu biliyorum! ${n}!`, n => `Bence bu ${n}!`, n => `Kolay! ${n}!`, n => `${n}! Doğru mu?`];
 const starLine = () => star.name.trim() ? `Aa, işte bu bugünün yıldızı ${star.name.trim()}!` : 'Aa, işte bu bugünün yıldızı!';
@@ -778,9 +780,10 @@ async function learn(){
   }
   learning = true; trained = false;
   const ov = $('#thinking'); ov.hidden = false;
-  $('#thinkText').textContent = 'Bilgisayar düşünüyor…';
-  speak('Hmm, düşünüyorum…');
+  $('#thinkText').textContent = 'Hafızama yüklüyorum…';
+  const said = speak('Bir saniye! Bana gösterdiğin nesneleri hafızama yüklüyorum.');
   for (const n of [3,2,1]){ $('#count').textContent = n; beep(440 + (3-n)*120, 0.15, 'square', 0.06); await sleep(900); }
+  await Promise.race([said, sleep(3500)]);   // cümle bitsin, ama takılırsa en fazla 3,5 sn bekle
   $('#count').textContent = '🎉'; $('#thinkText').textContent = 'Öğrendim!';
   fanfare(); confetti(['🎉','⭐','🎈','✨', ...objects.map(o => o.emoji)]); speak('Öğrendim! Hadi beni dene!');
   await sleep(1300);
@@ -807,10 +810,10 @@ let confirmCb = null;
 function askConfirm(title, text, cb){ $('#confTitle').textContent = title; $('#confText').textContent = text; confirmCb = cb; $('#confirm').hidden = false; }
 $('#confNo').addEventListener('click', () => { $('#confirm').hidden = true; confirmCb = null; });
 $('#confYes').addEventListener('click', () => { $('#confirm').hidden = true; const cb = confirmCb; confirmCb = null; if (cb) cb(); });
-$('#resetBtn').addEventListener('click', () => askConfirm('Nesneler sıfırlansın mı?', 'Nesnelerin fotoğrafları silinir, adları kalır. Bugünün yıldızı silinmez.', () => {
-  objects.forEach(o => o.samples = []); trained = false; dirty = false; probs = [];
+$('#resetBtn').addEventListener('click', () => askConfirm('Bütün nesneler silinsin mi?', 'Nesneler ve fotoğrafları silinir, bilgisayar onları unutur. Bugünün yıldızı silinmez.', () => {
+  objects = []; trained = false; dirty = false; probs = []; lastTop = -1; lastSpoken = -1;
   saveObjects(); renderObjects(); idleAnswer();
-  $('#status').textContent = 'Nesneyi kameraya tutup “📸 Çek”e dokunun, her nesne için 5 fotoğraf.';
+  $('#status').textContent = '“+ Nesne ekle” ile kameraya göstereceğiniz şeyleri ekleyin.';
 }));
 function toggleHelp(){ const h = $('#help'); h.hidden = !h.hidden; }
 $('#helpBtn').addEventListener('click', toggleHelp);
