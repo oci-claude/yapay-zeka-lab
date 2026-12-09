@@ -311,6 +311,10 @@ const FEATURE_NODE = 'module_apply_default/MobilenetV2/Logits/AvgPool';
 
 const store = { get(k){ try{ return JSON.parse(localStorage.getItem('yzlab:'+k)); }catch(e){ return null; } },
                 set(k,v){ try{ localStorage.setItem('yzlab:'+k, JSON.stringify(v)); return true; }catch(e){ return false; } } };
+/* Nesneler sadece bu oturumda tutulur: uygulama her açılışta boş başlar, sayfa yenilenirse kaybolmaz. */
+const session = { get(k){ try{ return JSON.parse(sessionStorage.getItem('yzlab:'+k)); }catch(e){ return null; } },
+                  set(k,v){ try{ sessionStorage.setItem('yzlab:'+k, JSON.stringify(v)); return true; }catch(e){ return false; } } };
+try{ localStorage.removeItem('yzlab:objects'); localStorage.removeItem('yzlab:trained'); }catch(e){}
 const f32ToB64 = a => { const u = new Uint8Array(a.buffer, a.byteOffset, a.byteLength); let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode.apply(null, u.subarray(i, i+8192)); return btoa(s); };
 const b64ToF32 = b => { const s = atob(b), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return new Float32Array(u.buffer); };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -322,8 +326,8 @@ let soundOn = store.get('sound') !== false;
 /* ---------- kayıtlı durum ---------- */
 const savedStar = store.get('star') || {};
 const star = { name: savedStar.name || '', thumb: savedStar.thumb || null, desc: (savedStar.desc || []).map(b64ToF32) };
-let objects = (store.get('objects') || []).slice(0, MAX_OBJECTS).map(o => ({ name:o.name, emoji:o.emoji, samples:(o.samples||[]).map(b64ToF32) }));
-let trained = !!store.get('trained') && readyObjects().length >= 2 && objects.every(o => o.samples.length >= SHOTS);
+let objects = (session.get('objects') || []).slice(0, MAX_OBJECTS).map(o => ({ name:o.name, emoji:o.emoji, samples:(o.samples||[]).map(b64ToF32) }));
+let trained = !!session.get('trained') && readyObjects().length >= 2 && objects.every(o => o.samples.length >= SHOTS);
 let dirty = false, busy = null, probs = [], lastTop = -1, stableSince = 0, lastSpoken = -1, lastSpeakAt = 0;
 
 function saveStar(){
@@ -331,8 +335,8 @@ function saveStar(){
   if (!ok) toast('Cihaz hafızası dolu, fotoğraflar kaydedilemedi.');
 }
 function saveObjects(){
-  store.set('objects', objects.map(o => ({ name:o.name, emoji:o.emoji, samples:o.samples.map(f32ToB64) })));
-  store.set('trained', trained);
+  session.set('objects', objects.map(o => ({ name:o.name, emoji:o.emoji, samples:o.samples.map(f32ToB64) })));
+  session.set('trained', trained);
 }
 function readyObjects(){ return objects.filter(o => o.samples.length >= SHOTS); }
 
