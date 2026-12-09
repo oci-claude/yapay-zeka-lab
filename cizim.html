@@ -159,6 +159,17 @@ footer{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
   #undoBtn{display:none}
   .ghost{padding:10px 12px}
 }
+/* Telefon: oyun sekmeleri gizli (🏠 ile dönülür), görev şeridi çizimin üstünde değil, kâğıt + tahmin + düğmeler tek ekranda */
+@media (max-width:560px){
+  .tabs{display:none}
+  .paper{aspect-ratio:auto;max-height:none;height:calc(100dvh - 250px);min-height:280px;display:flex;flex-direction:column}
+  #pad{flex:1;min-height:0;height:auto}
+  #fsBtn{display:none}
+  .task{order:-1;position:static;margin:8px 8px 0;padding:6px 10px;gap:10px;border-radius:14px}
+  .task .temo svg{width:64px}
+  .guess{padding:8px 14px;border-radius:18px}
+  .gemo{font-size:36px}
+}
 @media (max-height:500px){ footer{position:static;box-shadow:none} html{scroll-padding-bottom:0} }
 @media (hover:none){ kbd{display:none} }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

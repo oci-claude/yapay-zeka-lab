@@ -192,6 +192,13 @@ footer{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
   .star-banner{font-size:20px;padding:6px 16px 6px 6px}
   .star-banner img{width:44px;height:44px}
 }
+/* Telefon: oyun sekmeleri gizli (🏠 ile dönülür), nesneler yıldız kartından önce gelir */
+@media (max-width:560px){
+  .tabs{display:none}
+  #fsBtn{display:none}
+  .cam{max-height:42dvh}
+  .star{order:1}
+}
 @media (max-height:500px){ footer{position:static;box-shadow:none} html{scroll-padding-bottom:0} }
 @media (hover:none){ kbd{display:none} }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -322,6 +329,10 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
 
 let model = null, facesReady = false, video = $('#video');
+/* Telefon ve tablette bellek daha az: kamera görüntüsü küçük, tahmin seyrek, kullanılmayan ekran kartı belleği hemen bırakılır */
+const MOBILE = matchMedia('(pointer:coarse)').matches;
+if (MOBILE) try{ tf.env().set('WEBGL_DELETE_TEXTURE_THRESHOLD', 0); }catch(e){}
+const PREDICT_MS = MOBILE ? 300 : 150, FACE_MS = MOBILE ? 450 : 220;
 let soundOn = store.get('sound') !== false;
 
 /* ---------- kayıtlı durum ---------- */
@@ -557,7 +568,7 @@ function stopStream(){ const s = video.srcObject; if (s) s.getTracks().forEach(t
 async function openCamera(spec){
   stopStream();
   await sleep(150);                       // bazı telefonlar önceki kamerayı bırakmak için kısa süre ister
-  const v = { width:{ideal:1280}, height:{ideal:720} };
+  const v = MOBILE ? { width:{ideal:640}, height:{ideal:480} } : { width:{ideal:1280}, height:{ideal:720} };
   if (spec.deviceId) v.deviceId = { exact: spec.deviceId };
   else v.facingMode = spec.exact ? { exact: spec.facing } : spec.facing;
   let stream;
@@ -660,7 +671,7 @@ function markDirty(){
 let lastTick = 0;
 function loop(t = 0){
   requestAnimationFrame(loop);
-  if (!model || !camReady() || busy || !trained || dirty || t - lastTick < 150) return;
+  if (!model || !camReady() || busy || !trained || dirty || t - lastTick < PREDICT_MS) return;
   lastTick = t;
   const r = classify(embed());
   probs = r.p; showObjectPrediction(t, r.best);
@@ -670,7 +681,7 @@ let starPresent = false, hitRun = 0, missRun = 0, lastStarSeen = 0, lastStarSaid
 async function faceLoop(){
   const ov = $('#overlay'), ctx = ov.getContext('2d');
   for (;;){
-    await sleep(220);
+    await sleep(FACE_MS);
     if (!facesReady || busy || !camReady() || !star.desc.length || document.hidden){ if (!star.desc.length) { ctx.clearRect(0,0,ov.width,ov.height); setStarPresent(false); } continue; }
     let match = null;
     try{
@@ -847,6 +858,10 @@ document.addEventListener('keydown', e => {
 window.__yz = { star, objects, get starPresent(){ return starPresent; }, get trained(){ return trained; }, largestFace, addStarFace, renderStar, saveStar };
 
 renderStar(); renderObjects(); idleAnswer();
+/* Sayfadan çıkınca kamerayı kapat; tarayıcı sayfayı geri getirirse baştan yükle (bellek birikmesin) */
+addEventListener('pagehide', stopStream);
+addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
+
 init();
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
