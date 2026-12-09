@@ -82,6 +82,11 @@ main{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(330px,1fr);gap:18
 .row b{text-align:right;font-variant-numeric:tabular-nums;color:var(--muted)}
 .row.target .bar i{background:#b9ecd2}
 
+.ref{background:var(--panel);border-radius:24px;padding:12px 16px 14px;border:3px solid var(--warn);box-shadow:0 0 0 5px rgba(245,158,11,.18);text-align:center;flex:none}
+.ref .rlabel{font-family:var(--display);font-weight:800;font-size:20px;color:var(--muted);letter-spacing:.02em}
+.ref .remo{font-size:clamp(110px,12vw,180px);line-height:1.12;user-select:none}
+.ref .rname{font-family:var(--display);font-weight:800;font-size:clamp(26px,2.8vw,38px);line-height:1}
+.side:has(#ref:not([hidden])) .eye{display:none}
 .eye{background:var(--panel);border-radius:24px;padding:10px 16px;border:3px solid var(--line);display:flex;gap:16px;align-items:center}
 #eye{width:84px;height:84px;image-rendering:pixelated;border-radius:10px;background:#000;flex:none}
 .eye p{margin:0;font-weight:800;color:var(--muted);font-size:16px}
@@ -131,6 +136,8 @@ footer{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
   .paper{aspect-ratio:1;max-height:72vh;width:100%;margin-inline:auto}
   .main-guess{min-height:0}
   .gemo{font-size:48px}
+  .ref{display:none}
+  .task .temo{font-size:clamp(64px,13vw,96px);background:#fff;border-radius:16px;padding:6px 10px}
   .big{font-size:22px;padding:12px 18px}
   .ghost{padding:10px 12px;font-size:16px}
   .seg button{padding:8px 10px}
@@ -188,6 +195,11 @@ footer{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
     </section>
 
     <aside class="side">
+      <div class="ref" id="ref" hidden aria-live="polite">
+        <div class="rlabel">👀 BUNA BAKARAK ÇİZ</div>
+        <div class="remo" id="remo">🐱</div>
+        <div class="rname" id="rname">Kedi</div>
+      </div>
       <div class="guess" id="guess">
         <h2>BİLGİSAYAR NE GÖRÜYOR?</h2>
         <div class="main-guess">
@@ -467,6 +479,7 @@ function newTask(){
   recent.push(task); if (recent.length > 15) recent.shift();
   clearPad(); locked = false; $('#lock').hidden = true;
   $('#task').hidden = false; $('#temo').textContent = emo(task);
+  $('#ref').hidden = false; $('#remo').textContent = emo(task); $('#rname').textContent = cap(tr(task));
   $('#tword').textContent = `Bir ${tr(task)} çiz!`;
   $('#newTask').classList.remove('pulse');
   resetGuess();
@@ -482,7 +495,7 @@ function tick(){
   if (left <= 0) return timeUp();
   left--;
 }
-function stopTask(){ clearInterval(timerId); timerId = null; task = null; $('#task').hidden = true; }
+function stopTask(){ clearInterval(timerId); timerId = null; task = null; $('#task').hidden = true; $('#ref').hidden = true; }
 function win(){
   clearInterval(timerId); locked = true; $('#lock').hidden = false;
   $('#guess').classList.add('win');
